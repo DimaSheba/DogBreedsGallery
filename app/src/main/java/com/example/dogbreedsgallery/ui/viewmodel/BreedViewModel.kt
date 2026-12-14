@@ -25,6 +25,7 @@ data class BreedListUiState(
 class BreedViewModel(
     private val repository: BreedRepository
 ) : ViewModel() {
+
     init {
         refreshBreeds()
     }
@@ -81,6 +82,14 @@ class BreedViewModel(
     private val _events = MutableSharedFlow<String>()
     val events = _events.asSharedFlow()
 
+    // Фотографии выбранной породы
+    private val _detailImages = MutableStateFlow<List<String>>(emptyList())
+    val detailImages: StateFlow<List<String>> = _detailImages.asStateFlow()
+
+    // Состояние загрузки фотографий
+    private val _isLoadingImages = MutableStateFlow(false)
+    val isLoadingImages: StateFlow<Boolean> = _isLoadingImages.asStateFlow()
+
     // Обновление поискового запроса
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
@@ -98,6 +107,24 @@ class BreedViewModel(
                 _events.emit(
                     "Ошибка загрузки: ${exception.message ?: "проверьте интернет"}"
                 )
+            }
+        }
+    }
+
+    // Загрузка фотографий выбранной породы
+    fun loadBreedImages(breedId: Int) {
+        viewModelScope.launch {
+            _isLoadingImages.value = true
+            _detailImages.value = emptyList()
+
+            try {
+                _detailImages.value = repository.getBreedImages(breedId)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _events.emit("Не удалось загрузить фотографии")
+            } finally {
+                _isLoadingImages.value = false
             }
         }
     }
