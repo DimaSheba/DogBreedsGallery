@@ -50,6 +50,15 @@ class MainActivity : ComponentActivity() {
 
                 val breedViewModel: BreedViewModel =
                     viewModel(factory = factory)
+                LaunchedEffect(breedViewModel) {
+                    breedViewModel.events.collect { message ->
+                        android.widget.Toast.makeText(
+                            this@MainActivity,
+                            message,
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
 
                 val breedsState by breedViewModel.breedsState
                     .collectAsStateWithLifecycle()
