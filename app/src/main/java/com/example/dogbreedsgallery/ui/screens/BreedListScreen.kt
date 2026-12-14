@@ -16,8 +16,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,23 +32,23 @@ import coil3.compose.AsyncImage
 import com.example.dogbreedsgallery.data.local.BreedEntity
 import com.example.dogbreedsgallery.ui.viewmodel.BreedListUiState
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BreedListScreen(
     state: BreedListUiState,
     searchQuery: String,
+    isRefreshing: Boolean,
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
     onFavoriteClick: (BreedEntity) -> Unit,
     onBreedClick: (BreedEntity) -> Unit
 ) {
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-
-        // Заголовок экрана
+// Заголовок экрана
         Text(
             text = "Галерея собак",
             style = MaterialTheme.typography.headlineMedium,
@@ -71,28 +73,15 @@ fun BreedListScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Кнопка обновления
-        Button(
-            onClick = onRefresh,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Обновить список")
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Обработка состояния загрузки
+        // Первоначальная загрузка
         if (state.isLoading) {
-
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
             }
-
         } else if (state.error != null) {
-
             // Обработка ошибки
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -113,9 +102,7 @@ fun BreedListScreen(
                     }
                 }
             }
-
         } else if (state.breeds.isEmpty()) {
-
             // Пустой список
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -130,34 +117,37 @@ fun BreedListScreen(
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
-
         } else {
-
-            // Список пород
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            // Список с обновлением свайпом вниз
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize()
             ) {
-
-                items(
-                    items = state.breeds,
-                    key = { breed -> breed.id }
-                ) { breed ->
-
-                    BreedCard(
-                        breed = breed,
-                        onFavoriteClick = {
-                            onFavoriteClick(breed)
-                        },
-                        onClick = {
-                            onBreedClick(breed)
-                        }
-                    )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        items = state.breeds,
+                        key = { it.id }
+                    ) { breed ->
+                        BreedCard(
+                            breed = breed,
+                            onClick = {
+                                onBreedClick(breed)
+                            },
+                            onFavoriteClick = {
+                                onFavoriteClick(breed)
+                            }
+                        )
+                    }
                 }
             }
         }
     }
+
 }
 
 @Composable
@@ -166,7 +156,6 @@ fun BreedCard(
     onFavoriteClick: () -> Unit,
     onClick: () -> Unit
 ) {
-
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -175,12 +164,9 @@ fun BreedCard(
             defaultElevation = 4.dp
         )
     ) {
-
         Column {
-
-            // Фотография собаки
+// Фотография собаки
             if (breed.imageUrl.isNotBlank()) {
-
                 AsyncImage(
                     model = breed.imageUrl,
                     contentDescription = breed.name,
@@ -189,9 +175,7 @@ fun BreedCard(
                         .height(200.dp),
                     contentScale = ContentScale.Crop
                 )
-
             } else {
-
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -205,7 +189,6 @@ fun BreedCard(
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {
-
                 // Название породы
                 Text(
                     text = breed.name,
@@ -254,4 +237,5 @@ fun BreedCard(
             }
         }
     }
+
 }

@@ -27,9 +27,7 @@ class BreedViewModel(
     private val repository: BreedRepository
 ) : ViewModel() {
 
-    init {
-        refreshBreeds()
-    }
+
 
     // Строка поискового запроса
     private val _searchQuery = MutableStateFlow("")
@@ -78,6 +76,8 @@ class BreedViewModel(
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = emptyList()
             )
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     // События для интерфейса
     private val _events = MutableSharedFlow<String>()
@@ -95,10 +95,17 @@ class BreedViewModel(
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
     }
+    init {
+        refreshBreeds()
+    }
 
     // Загрузка пород с сервера
     fun refreshBreeds() {
+        if (_isRefreshing.value) return
+
         viewModelScope.launch {
+            _isRefreshing.value = true
+
             try {
                 repository.refreshBreeds()
                 _events.emit("Список пород обновлён")
@@ -108,6 +115,8 @@ class BreedViewModel(
                 _events.emit(
                     "Ошибка загрузки: ${exception.message ?: "проверьте интернет"}"
                 )
+            } finally {
+                _isRefreshing.value = false
             }
         }
     }

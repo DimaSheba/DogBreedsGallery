@@ -63,6 +63,9 @@ class MainActivity : ComponentActivity() {
                 val breedsState by breedViewModel.breedsState
                     .collectAsStateWithLifecycle()
 
+                val isRefreshing by breedViewModel.isRefreshing
+                    .collectAsStateWithLifecycle()
+
                 val searchQuery by breedViewModel.searchQuery
                     .collectAsStateWithLifecycle()
 
@@ -98,6 +101,7 @@ class MainActivity : ComponentActivity() {
                                     BreedListScreen(
                                         state = breedsState,
                                         searchQuery = searchQuery,
+                                        isRefreshing = isRefreshing,
                                         onSearchQueryChange = {
                                             breedViewModel.updateSearchQuery(it)
                                         },
