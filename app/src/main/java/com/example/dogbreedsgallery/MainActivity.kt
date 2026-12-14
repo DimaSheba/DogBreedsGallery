@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
     private val dependencies by lazy {
         AppDependencies(
             context = applicationContext,
-            apiKey = "YOUR_API_KEY"
+            apiKey = BuildConfig.DOG_API_KEY
         )
     }
 
