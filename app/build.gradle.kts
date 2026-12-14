@@ -59,6 +59,7 @@ dependencies {
     // ViewModel
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
