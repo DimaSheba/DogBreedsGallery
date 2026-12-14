@@ -25,6 +25,9 @@ data class BreedListUiState(
 class BreedViewModel(
     private val repository: BreedRepository
 ) : ViewModel() {
+    init {
+        refreshBreeds()
+    }
 
     // Строка поискового запроса
     private val _searchQuery = MutableStateFlow("")
