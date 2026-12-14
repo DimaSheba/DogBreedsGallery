@@ -6,20 +6,22 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.dogbreedsgallery.data.local.BreedEntity
+import com.example.dogbreedsgallery.ui.navigation.AppNavigation
+import com.example.dogbreedsgallery.ui.navigation.AppRoute
 import com.example.dogbreedsgallery.ui.screens.BreedDetailScreen
 import com.example.dogbreedsgallery.ui.screens.BreedListScreen
 import com.example.dogbreedsgallery.ui.screens.FavoriteBreedsScreen
@@ -39,96 +41,56 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val factory = BreedViewModelFactory(dependencies.breedRepository)
+        val factory = BreedViewModelFactory(
+            dependencies.breedRepository
+        )
 
         setContent {
             DogBreedsGalleryTheme {
 
-                val breedViewModel: BreedViewModel = viewModel(factory = factory)
+                val breedViewModel: BreedViewModel =
+                    viewModel(factory = factory)
 
-                val breedsState by breedViewModel.breedsState.collectAsStateWithLifecycle()
-                val searchQuery by breedViewModel.searchQuery.collectAsStateWithLifecycle()
-                val favoriteBreeds by breedViewModel.favoriteBreeds.collectAsStateWithLifecycle()
-                val detailImages by breedViewModel.detailImages.collectAsStateWithLifecycle()
-                val isLoadingImages by breedViewModel.isLoadingImages.collectAsStateWithLifecycle()
+                val breedsState by breedViewModel.breedsState
+                    .collectAsStateWithLifecycle()
 
-                var selectedBreed by remember {
-                    mutableStateOf<BreedEntity?>(null)
-                }
+                val searchQuery by breedViewModel.searchQuery
+                    .collectAsStateWithLifecycle()
 
-                var showFavorites by remember {
-                    mutableStateOf(false)
-                }
+                val favoriteBreeds by breedViewModel.favoriteBreeds
+                    .collectAsStateWithLifecycle()
 
-                LaunchedEffect(selectedBreed?.id) {
-                    selectedBreed?.let { breed ->
-                        breedViewModel.loadBreedImages(breed.id)
-                    }
-                }
+                val detailImages by breedViewModel.detailImages
+                    .collectAsStateWithLifecycle()
+
+                val isLoadingImages by breedViewModel.isLoadingImages
+                    .collectAsStateWithLifecycle()
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
 
-                    if (selectedBreed != null) {
+                    AppNavigation(
 
-                        BreedDetailScreen(
-                            breed = selectedBreed!!,
-                            imageUrls = detailImages,
-                            isLoadingImages = isLoadingImages,
-                            onBack = {
-                                selectedBreed = null
-                            },
-                            onFavoriteClick = {
-                                val breed = selectedBreed!!
-                                val newFavoriteState = !breed.isFavorite
+                        // Экран каталога
+                        catalogContent = { onBreedClick, onFavoritesClick ->
 
-                                breedViewModel.updateFavorite(
-                                    breedId = breed.id,
-                                    isFavorite = newFavoriteState
-                                )
-
-                                selectedBreed = breed.copy(
-                                    isFavorite = newFavoriteState
-                                )
-                            }
-                        )
-
-                    } else {
-
-                        Column(
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxSize()
+                            Column(
+                                modifier = Modifier.fillMaxSize()
                             ) {
 
-                                if (showFavorites) {
-
-                                    FavoriteBreedsScreen(
-                                        breeds = favoriteBreeds,
-                                        onBreedClick = { breed ->
-                                            selectedBreed = breed
-                                        },
-                                        onFavoriteClick = { breed ->
-                                            breedViewModel.updateFavorite(
-                                                breedId = breed.id,
-                                                isFavorite = false
-                                            )
-                                        }
-                                    )
-
-                                } else {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxSize()
+                                ) {
 
                                     BreedListScreen(
                                         state = breedsState,
                                         searchQuery = searchQuery,
-                                        onSearchQueryChange = { query ->
-                                            breedViewModel.updateSearchQuery(query)
+                                        onSearchQueryChange = {
+                                            breedViewModel.updateSearchQuery(it)
                                         },
                                         onRefresh = {
                                             breedViewModel.refreshBreeds()
@@ -140,38 +102,123 @@ class MainActivity : ComponentActivity() {
                                             )
                                         },
                                         onBreedClick = { breed ->
-                                            selectedBreed = breed
+                                            onBreedClick(breed.id)
+                                        }
+                                    )
+                                }
+
+                                NavigationBar {
+                                    NavigationBarItem(
+                                        selected = true,
+                                        onClick = {},
+                                        icon = {},
+                                        label = {
+                                            Text("Каталог")
+                                        }
+                                    )
+
+                                    NavigationBarItem(
+                                        selected = false,
+                                        onClick = onFavoritesClick,
+                                        icon = {},
+                                        label = {
+                                            Text("Избранное")
                                         }
                                     )
                                 }
                             }
+                        },
 
-                            NavigationBar {
+                        // Экран избранного
+                        favoritesContent = { onBreedClick, onCatalogClick ->
 
-                                NavigationBarItem(
-                                    selected = !showFavorites,
-                                    onClick = {
-                                        showFavorites = false
-                                    },
-                                    icon = {},
-                                    label = {
-                                        Text("Каталог")
+                            Column(
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxSize()
+                                ) {
+
+                                    FavoriteBreedsScreen(
+                                        breeds = favoriteBreeds,
+                                        onBreedClick = { breed ->
+                                            onBreedClick(breed.id)
+                                        },
+                                        onFavoriteClick = { breed ->
+                                            breedViewModel.updateFavorite(
+                                                breedId = breed.id,
+                                                isFavorite = false
+                                            )
+                                        }
+                                    )
+                                }
+
+                                NavigationBar {
+                                    NavigationBarItem(
+                                        selected = false,
+                                        onClick = onCatalogClick,
+                                        icon = {},
+                                        label = {
+                                            Text("Каталог")
+                                        }
+                                    )
+
+                                    NavigationBarItem(
+                                        selected = true,
+                                        onClick = {},
+                                        icon = {},
+                                        label = {
+                                            Text("Избранное")
+                                        }
+                                    )
+                                }
+                            }
+                        },
+
+                        // Экран подробной информации
+                        detailContent = { breedId, onBack ->
+
+                            val breedFlow = remember(breedId) {
+                                breedViewModel.getBreedById(breedId)
+                            }
+
+                            val breed by breedFlow.collectAsState(
+                                initial = null
+                            )
+
+                            LaunchedEffect(breedId) {
+                                breedViewModel.loadBreedImages(breedId)
+                            }
+
+                            if (breed != null) {
+
+                                BreedDetailScreen(
+                                    breed = breed!!,
+                                    imageUrls = detailImages,
+                                    isLoadingImages = isLoadingImages,
+                                    onBack = onBack,
+                                    onFavoriteClick = {
+                                        breedViewModel.updateFavorite(
+                                            breedId = breedId,
+                                            isFavorite = !breed!!.isFavorite
+                                        )
                                     }
                                 )
 
-                                NavigationBarItem(
-                                    selected = showFavorites,
-                                    onClick = {
-                                        showFavorites = true
-                                    },
-                                    icon = {},
-                                    label = {
-                                        Text("Избранное")
-                                    }
-                                )
+                            } else {
+
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
                             }
                         }
-                    }
+                    )
                 }
             }
         }

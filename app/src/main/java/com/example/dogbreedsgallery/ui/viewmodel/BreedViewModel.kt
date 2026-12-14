@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
 
 data class BreedListUiState(
     val breeds: List<BreedEntity> = emptyList(),
@@ -140,5 +141,8 @@ class BreedViewModel(
                 _events.emit("Не удалось изменить избранное")
             }
         }
+    }
+    fun getBreedById(breedId: Int): Flow<BreedEntity?> {
+        return repository.getBreedById(breedId)
     }
 }
