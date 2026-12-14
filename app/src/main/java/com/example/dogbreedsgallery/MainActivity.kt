@@ -3,45 +3,73 @@ package com.example.dogbreedsgallery
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.dogbreedsgallery.ui.screens.BreedListScreen
 import com.example.dogbreedsgallery.ui.theme.DogBreedsGalleryTheme
+import com.example.dogbreedsgallery.ui.viewmodel.BreedViewModel
+import com.example.dogbreedsgallery.ui.viewmodel.BreedViewModelFactory
 
 class MainActivity : ComponentActivity() {
+
+    private val dependencies by lazy {
+        AppDependencies(
+            context = applicationContext,
+            apiKey = "YOUR_API_KEY"
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+
+        val factory = BreedViewModelFactory(
+            dependencies.breedRepository
+        )
+
         setContent {
+
             DogBreedsGalleryTheme {
-                Scaffold( modifier = Modifier.fillMaxSize() ) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
+
+                val breedViewModel: BreedViewModel = viewModel(
+                    factory = factory
+                )
+
+                // Получаем состояние каталога
+                val breedsState by breedViewModel.breedsState
+                    .collectAsStateWithLifecycle()
+
+                // Получаем поисковую строку
+                val searchQuery by breedViewModel.searchQuery
+                    .collectAsStateWithLifecycle()
+
+                Surface(
+                    color = MaterialTheme.colorScheme.background
+                ) {
+
+                    BreedListScreen(
+                        state = breedsState,
+                        searchQuery = searchQuery,
+
+                        onSearchQueryChange = { query ->
+                            breedViewModel.updateSearchQuery(query)
+                        },
+
+                        onRefresh = {
+                            breedViewModel.refreshBreeds()
+                        },
+
+                        onFavoriteClick = { breed ->
+                            breedViewModel.updateFavorite(
+                                breedId = breed.id,
+                                isFavorite = !breed.isFavorite
+                            )
+                        }
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    DogBreedsGalleryTheme {
-        Greeting("Android")
     }
 }
