@@ -14,10 +14,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 data class BreedListUiState(
+    val breeds: List<BreedEntity> = emptyList(),
+    val isLoading: Boolean = true,
+    val error: String? = null
+)
+
+data class FavoriteBreedsUiState(
     val breeds: List<BreedEntity> = emptyList(),
     val isLoading: Boolean = true,
     val error: String? = null
@@ -26,8 +33,6 @@ data class BreedListUiState(
 class BreedViewModel(
     private val repository: BreedRepository
 ) : ViewModel() {
-
-
 
     // Строка поискового запроса
     private val _searchQuery = MutableStateFlow("")
@@ -59,7 +64,8 @@ class BreedViewModel(
             emit(
                 BreedListUiState(
                     isLoading = false,
-                    error = exception.message ?: "Не удалось получить список пород"
+                    error = exception.message
+                        ?: "Не удалось получить список пород"
                 )
             )
         }.stateIn(
@@ -69,13 +75,32 @@ class BreedViewModel(
         )
 
     // Список избранных пород
-    val favoriteBreeds: StateFlow<List<BreedEntity>> =
+    val favoriteBreedsState: StateFlow<FavoriteBreedsUiState> =
         repository.getFavoriteBreeds()
+            .map { breeds ->
+                FavoriteBreedsUiState(
+                    breeds = breeds,
+                    isLoading = false
+                )
+            }
+            .catch { exception ->
+                if (exception is CancellationException) throw exception
+
+                emit(
+                    FavoriteBreedsUiState(
+                        isLoading = false,
+                        error = exception.message
+                            ?: "Не удалось загрузить избранное"
+                    )
+                )
+            }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = emptyList()
+                initialValue = FavoriteBreedsUiState()
             )
+
+    // Состояние обновления каталога
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
@@ -91,12 +116,18 @@ class BreedViewModel(
     private val _isLoadingImages = MutableStateFlow(false)
     val isLoadingImages: StateFlow<Boolean> = _isLoadingImages.asStateFlow()
 
+    // Ошибка загрузки фотографий
+    private val _detailImagesError = MutableStateFlow<String?>(null)
+    val detailImagesError: StateFlow<String?> =
+        _detailImagesError.asStateFlow()
+
+    init {
+        refreshBreeds()
+    }
+
     // Обновление поискового запроса
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
-    }
-    init {
-        refreshBreeds()
     }
 
     // Загрузка пород с сервера
@@ -126,13 +157,15 @@ class BreedViewModel(
         viewModelScope.launch {
             _isLoadingImages.value = true
             _detailImages.value = emptyList()
+            _detailImagesError.value = null
 
             try {
                 _detailImages.value = repository.getBreedImages(breedId)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                _events.emit("Не удалось загрузить фотографии")
+                _detailImagesError.value =
+                    exception.message ?: "Не удалось загрузить фотографии"
             } finally {
                 _isLoadingImages.value = false
             }
@@ -151,6 +184,8 @@ class BreedViewModel(
             }
         }
     }
+
+    // Получение породы по идентификатору
     fun getBreedById(breedId: Int): Flow<BreedEntity?> {
         return repository.getBreedById(breedId)
     }

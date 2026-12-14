@@ -69,13 +69,16 @@ class MainActivity : ComponentActivity() {
                 val searchQuery by breedViewModel.searchQuery
                     .collectAsStateWithLifecycle()
 
-                val favoriteBreeds by breedViewModel.favoriteBreeds
+                val favoriteBreedsState by breedViewModel.favoriteBreedsState
                     .collectAsStateWithLifecycle()
 
                 val detailImages by breedViewModel.detailImages
                     .collectAsStateWithLifecycle()
 
                 val isLoadingImages by breedViewModel.isLoadingImages
+                    .collectAsStateWithLifecycle()
+
+                val detailImagesError by breedViewModel.detailImagesError
                     .collectAsStateWithLifecycle()
 
                 Surface(
@@ -156,7 +159,7 @@ class MainActivity : ComponentActivity() {
                                 ) {
 
                                     FavoriteBreedsScreen(
-                                        breeds = favoriteBreeds,
+                                        state = favoriteBreedsState,
                                         onBreedClick = { breed ->
                                             onBreedClick(breed.id)
                                         },
@@ -212,7 +215,11 @@ class MainActivity : ComponentActivity() {
                                     breed = breed!!,
                                     imageUrls = detailImages,
                                     isLoadingImages = isLoadingImages,
+                                    imageError = detailImagesError,
                                     onBack = onBack,
+                                    onRetryImages = {
+                                        breedViewModel.loadBreedImages(breedId)
+                                    },
                                     onFavoriteClick = {
                                         breedViewModel.updateFavorite(
                                             breedId = breedId,

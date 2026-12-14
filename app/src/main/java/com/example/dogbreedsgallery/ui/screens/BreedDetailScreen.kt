@@ -31,7 +31,9 @@ fun BreedDetailScreen(
     breed: BreedEntity,
     imageUrls: List<String>,
     isLoadingImages: Boolean,
+    imageError: String?,
     onBack: () -> Unit,
+    onRetryImages: () -> Unit,
     onFavoriteClick: () -> Unit
 ) {
     Column(
@@ -65,46 +67,85 @@ fun BreedDetailScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (imageUrls.isNotEmpty()) {
-            val pagerState = rememberPagerState(
-                pageCount = { imageUrls.size }
-            )
+        // Состояния галереи фотографий
+        when {
+            isLoadingImages -> {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .align(Alignment.CenterHorizontally)
+                )
+            }
 
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(280.dp)
-            ) { page ->
+            imageError != null -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Не удалось загрузить фотографии",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = imageError,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(onClick = onRetryImages) {
+                        Text("Повторить")
+                    }
+                }
+            }
+
+            imageUrls.isNotEmpty() -> {
+                val pagerState = rememberPagerState(
+                    pageCount = { imageUrls.size }
+                )
+
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(280.dp)
+                ) { page ->
+                    AsyncImage(
+                        model = imageUrls[page],
+                        contentDescription = "Фотография породы ${breed.name}",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+
+                Text(
+                    text = "Фото ${pagerState.currentPage + 1} из ${imageUrls.size}",
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
+
+            breed.imageUrl.isNotBlank() -> {
                 AsyncImage(
-                    model = imageUrls[page],
+                    model = breed.imageUrl,
                     contentDescription = "Фотография породы ${breed.name}",
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(280.dp),
                     contentScale = ContentScale.Crop
                 )
             }
 
-            Text(
-                text = "Фото ${pagerState.currentPage + 1} из ${imageUrls.size}",
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-        } else if (isLoadingImages) {
-            CircularProgressIndicator(
-                modifier = Modifier
-                    .size(48.dp)
-                    .align(Alignment.CenterHorizontally)
-            )
-        } else if (breed.imageUrl.isNotBlank()) {
-            AsyncImage(
-                model = breed.imageUrl,
-                contentDescription = "Фотография породы ${breed.name}",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(280.dp),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            Text("Фотографии отсутствуют")
+            else -> {
+                Text(
+                    text = "Фотографии отсутствуют",
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
