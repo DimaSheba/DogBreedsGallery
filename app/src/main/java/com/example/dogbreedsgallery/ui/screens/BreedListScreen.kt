@@ -36,7 +36,8 @@ fun BreedListScreen(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
-    onFavoriteClick: (BreedEntity) -> Unit
+    onFavoriteClick: (BreedEntity) -> Unit,
+    onBreedClick: (BreedEntity) -> Unit
 ) {
 
     Column(
@@ -148,6 +149,9 @@ fun BreedListScreen(
                         breed = breed,
                         onFavoriteClick = {
                             onFavoriteClick(breed)
+                        },
+                        onClick = {
+                            onBreedClick(breed)
                         }
                     )
                 }
@@ -159,10 +163,12 @@ fun BreedListScreen(
 @Composable
 fun BreedCard(
     breed: BreedEntity,
-    onFavoriteClick: () -> Unit
+    onFavoriteClick: () -> Unit,
+    onClick: () -> Unit
 ) {
 
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(
