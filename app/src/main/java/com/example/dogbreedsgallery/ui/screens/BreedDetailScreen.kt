@@ -53,7 +53,13 @@ fun BreedDetailScreen(
 
             IconButton(onClick = onFavoriteClick) {
                 Text(
-                    text = if (breed.isFavorite) "❤️" else "🤍"
+                    text = if (breed.isFavorite) "♥" else "♡",
+                    color = if (breed.isFavorite) {
+                        androidx.compose.ui.graphics.Color.Red
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    style = MaterialTheme.typography.headlineMedium
                 )
             }
         }
